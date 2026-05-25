@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>P300 Oddball Task</title>
+  <script src="https://unpkg.com/jspsych@7.1.2"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@1.1.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-survey-text@1.1.0"></script>
+  <link rel="stylesheet" href="https://unpkg.com/jspsych@7.1.2/css/jspsych.css"/>
+  <style>
+    html, body { background-color: black; color: white; margin: 0; padding: 0; }
+  </style>
+</head>
+<body></body>
+<script>
+
+const jsPsych = initJsPsych();
+
+// 200시행 독립 확률 생성
+function generateTrials(n) {
+  var trials = [];
+  for (var i = 0; i < n; i++) {
+    var r = Math.random();
+    var color, event_type;
+    if (r < 0.10) {
+      color = "#ffaa00"; event_type = 2;
+    } else if (r < 0.20) {
+      color = "#aa44ff"; event_type = 3;
+    } else {
+      color = "#0044ff"; event_type = 1;
+    }
+    trials.push({
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: '<div style="width:300px;height:300px;border-radius:50%;background-color:' + color + ';margin:auto;"></div>',
+      choices: "NO_KEYS",
+      trial_duration: 350,
+      post_trial_gap: 350,
+      data: { task: "circle", color: color, event_type: event_type }
+    });
+  }
+  return trials;
+}
+
+const instructions = {
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: '<div style="width:600px;line-height:1.8;text-align:left;">'
+    + '<h2 style="text-align:center;margin-bottom:24px;">오드볼 탐지 과제</h2>'
+    + '<p>여러 색깔의 원이 연속해서 나타납니다.</p>'
+    + '<p>원의 색은 세 가지입니다:</p>'
+    + '<ul>'
+    + '<li><span style="color:#0044ff;">■</span> <b>파란 원</b> — 자주 등장 (약 80%)</li>'
+    + '<li><span style="color:#ffaa00;">■</span> <b>주황 원</b> — 가끔 등장 (약 10%)</li>'
+    + '<li><span style="color:#aa44ff;">■</span> <b>보라 원</b> — 가끔 등장 (약 10%)</li>'
+    + '</ul>'
+    + '<p><b>주황 원과 보라 원</b>의 총 개수를 머릿속으로 세어주세요.</p>'
+    + '<p>주황과 보라를 따로 셀 필요 없이 합산해서 세면 됩니다.</p>'
+    + '<p>총 3라운드이며, 각 라운드는 약 2~3분입니다.</p>'
+    + '<p style="margin-top:32px;text-align:center;color:#aaa;">준비되면 <b>스페이스바</b>를 누르세요.</p>'
+    + '</div>',
+  choices: [" "],
+  post_trial_gap: 1000
+};
+
+const count_break = {
+  type: jsPsychSurveyText,
+  preamble: '<p style="font-size:20px;">라운드가 끝났습니다.</p>',
+  questions: [{ prompt: "이번 라운드에서 주황 원과 보라 원을 합쳐 몇 개 보셨나요?", placeholder: "숫자 입력" }],
+  post_trial_gap: 1000,
+  data: { task: "count" }
+};
+
+const begin_next_round = {
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: '<p style="font-size:20px;">다음 라운드를 시작하려면 <b>스페이스바</b>를 누르세요.</p>',
+  choices: [" "]
+};
+
+const end = {
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: '<p style="font-size:22px;">실험이 완료되었습니다. 수고하셨습니다!</p>',
+  choices: "NO_KEYS",
+  on_start: function() {
+    jsPsych.data.get().localSave("json", "p300-behavioral-" + Date.now() + ".json");
+  }
+};
+
+// 타임라인 직접 구성 (timeline_variables 미사용)
+var timeline = [instructions];
+timeline = timeline.concat(generateTrials(200));
+timeline.push(count_break);
+timeline.push(begin_next_round);
+timeline = timeline.concat(generateTrials(200));
+timeline.push(count_break);
+timeline.push(begin_next_round);
+timeline = timeline.concat(generateTrials(200));
+timeline.push(count_break);
+timeline.push(end);
+
+jsPsych.run(timeline);
+
+</script>
+</html>
